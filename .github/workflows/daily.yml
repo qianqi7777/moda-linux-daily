@@ -1,0 +1,63 @@
+name: 魔搭日报测试与发布
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: 脚本与离线数据测试
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          shellcheck -S error bin/*.sh ops/*.sh tests/*.sh
+          node --check web/app.js
+          bash tests/test.sh
+  publish:
+    name: 发布到课程服务器
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency: model-daily-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: 发送通过测试的版本
+        env:
+          DEPLOY_HOST: ${{ secrets.MS_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.MS_DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.MS_DEPLOY_KEY }}
+          HOST_KEYS: ${{ secrets.MS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?}" "${DEPLOY_USER:?}" "${DEPLOY_KEY:?}" "${HOST_KEYS:?}"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/mskey"
+          printf '%s\n' "$HOST_KEYS" > "$RUNNER_TEMP/known"
+          trap 'rm -f "$RUNNER_TEMP/mskey" "$RUNNER_TEMP/known"' EXIT
+          git archive --format=tar.gz HEAD bin lib web |
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known" \
+            -i "$RUNNER_TEMP/mskey" "$DEPLOY_USER@$DEPLOY_HOST" "deploy $GITHUB_SHA"
+      - name: 校验线上日报和已部署的网页版本
+        env:
+          SITE_URL: ${{ secrets.MS_SITE_URL }}
+        run: |
+          set -euo pipefail
+          [[ "$SITE_URL" == https://* ]]
+          for item in dates.json app.js index.html style.css; do
+            curl --fail --silent --max-time 25 --retry 2 "${SITE_URL%/}/$item" -o "$RUNNER_TEMP/$item"
+          done
+          jq -e 'type=="array" and length>0' "$RUNNER_TEMP/dates.json"
+          for item in app.js index.html style.css; do
+            cmp --silent "web/$item" "$RUNNER_TEMP/$item"
+          done
+          echo '线上文件与提交版本一致'

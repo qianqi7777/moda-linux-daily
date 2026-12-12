@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>魔搭模型日报 · 模型榜单与趋势</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="brand"><i></i>魔搭模型日报</div>
+        <a href="#charts">榜单</a><a href="#archives">归档</a>
+        <label
+          >数据日期
+          <select id="dates" aria-label="查看其他日期"></select
+        ></label>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <small id="time">正在读取快照…</small>
+          <h1>模型热度观察</h1>
+        </div>
+        <a class="button" id="download" download>下载当日归档 ↓</a>
+      </div>
+      <section class="hero">
+        <article>
+          <div class="flags"><b>每日速读</b><span id="source"></span></div>
+          <p id="summary" aria-live="polite"></p>
+          <div id="keywords"></div>
+          <div class="metrics">
+            <div><small>入样模型</small><strong id="models"></strong></div>
+            <div><small>任务标签</small><strong id="tasks"></strong></div>
+            <div><small>近七日覆盖</small><strong id="days"></strong></div>
+          </div>
+        </article>
+        <aside>
+          <h2>热门任务 <small>按模型数</small></h2>
+          <div id="bars"></div>
+        </aside>
+      </section>
+      <section id="charts">
+        <div class="row">
+          <h2>模型榜单</h2>
+          <input
+            type="search"
+            id="q"
+            placeholder="搜索模型、作者或任务"
+            aria-label="搜索模型"
+          />
+        </div>
+        <div id="tabs"></div>
+        <div class="tablebox">
+          <table>
+            <thead>
+              <tr>
+                <th>名次</th>
+                <th>模型 / 所属社区账号</th>
+                <th>下载计数</th>
+                <th>喜欢数</th>
+                <th>下载变化</th>
+                <th id="scoreTitle">热度分</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="empty"></p>
+        </div>
+        <div class="pager">
+          <small id="hint"></small><button id="prev">上一页</button
+          ><span id="count"></span><button id="next">下一页</button>
+        </div>
+      </section>
+      <details>
+        <summary>统计范围与热度算法</summary>
+        <p>
+          从魔搭下载榜、喜欢榜和最近更新榜各取前 50 条。按模型 ID
+          合并，每个任务标签按不同模型计数，一个模型可以有多个标签。点击模型名查看七日下载排名与原始链接。
+        </p>
+        <p>
+          下载变化是相邻两天的计数差。仅计算两天均在样本中的模型，下载与喜欢正增量各自除以样本中的最大正增量，分别乘以
+          60 和 40 后相加。负增量保留展示，计分按 0
+          处理。没有可比数据时留空。七日均分只计算最近七个自然日中有得分的日期，详情中可查看天数。热度为课程自定义指标。
+        </p>
+      </details>
+      <section id="archives">
+        <h2>历史归档</h2>
+        <p id="files"></p>
+      </section>
+      <footer>
+        数据来自
+        <a href="https://modelscope.cn/docs/openapi">魔搭社区 OpenAPI ↗</a> ·
+        Linux 课程项目 · 每日 07:40 北京时间
+      </footer>
+    </main>
+    <dialog id="detail">
+      <form method="dialog"><button aria-label="关闭">关闭 ×</button></form>
+      <h2 id="name"></h2>
+      <p id="meta"></p>
+      <h3>近七日下载榜排名</h3>
+      <div id="trend"></div>
+      <p>
+        <a id="origin" rel="noopener noreferrer" target="_blank"
+          >在魔搭社区查看 ↗</a
+        >
+      </p>
+    </dialog>
+  </body>
+</html>
